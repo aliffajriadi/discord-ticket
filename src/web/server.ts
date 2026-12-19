@@ -689,6 +689,45 @@ export async function startDashboard(bot: BotRuntime, opts: { setupCode: string 
     })
   );
 
+  g.post(
+    "/settings/test-webhook",
+    h(async (req, res) => {
+      const guild = guildOf(res);
+      const saved = await prisma.guild.findUnique({ where: { id: guild.id }, select: { ticketWebhookUrl: true } });
+      const rawUrl = str(req.body?.ticketWebhookUrl, 2000) ?? saved?.ticketWebhookUrl;
+      if (!rawUrl) throw new HttpError(400, "Isi URL webhook terlebih dahulu");
+      let url: URL;
+      try { url = new URL(rawUrl); } catch { throw new HttpError(400, "URL webhook tidak valid"); }
+      if (url.protocol !== "https:" || !url.hostname || url.username || url.password) {
+        throw new HttpError(400, "Webhook harus berupa URL HTTPS yang valid");
+      }
+
+      let response: globalThis.Response;
+      try {
+        response = await fetch(url.toString(), {
+          method: "POST",
+          headers: { "content-type": "application/json", "user-agent": "DiscordTicketBot/2.0" },
+          body: JSON.stringify({
+            event: "ticket.test",
+            timestamp: new Date().toISOString(),
+            guild: { id: guild.id, name: guild.name },
+            ticket: { id: null, number: 0, type: "test", typeName: "Contoh tiket", channelId: null, channelName: "ticket-test", channelUrl: null, status: "TEST" },
+            creator: { id: userOf(res).id, username: userOf(res).username, displayName: userOf(res).globalName ?? userOf(res).username, tag: userOf(res).username },
+            supportRoleId: null,
+            test: true,
+          }),
+          signal: AbortSignal.timeout(8_000),
+          redirect: "error",
+        });
+      } catch (err) {
+        console.error("[Webhook] Test webhook request failed:", err);
+        throw new HttpError(502, "Request webhook gagal atau melewati batas waktu");
+      }
+      if (!response.ok) throw new HttpError(502, `Webhook membalas HTTP ${response.status}`);
+      res.json({ ok: true });
+    })
+  );
+
   // ── Teks ──────────────────────────────────────────────────────────────────
   g.get(
     "/texts",

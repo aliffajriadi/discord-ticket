@@ -235,6 +235,32 @@ export async function createTicket(
     });
     setOpenTicket(channel.id, ticket.id);
 
+    // Kirim event setelah tiket tersimpan, sebelum operasi Discord lain yang bisa gagal.
+    void sendTicketWebhook(guild, {
+      event: "ticket.created",
+      timestamp: ticket.createdAt.toISOString(),
+      guild: { id: guild.id, name: guild.name },
+      ticket: {
+        id: ticket.id,
+        number,
+        type: reason.value,
+        typeName: reason.label,
+        description: reason.description,
+        channelId: channel.id,
+        channelName,
+        channelUrl: `https://discord.com/channels/${guild.id}/${channel.id}`,
+        status: ticket.status,
+      },
+      creator: {
+        id: member.id,
+        username: member.user.username,
+        displayName: member.displayName,
+        tag: member.user.tag,
+        avatarUrl: member.user.displayAvatarURL(),
+      },
+      supportRoleId: reason.supportRoleId,
+    });
+
     const vars = { user: member.toString(), reason: reason.label, number, server: guild.name };
     const welcomeEmbed = new EmbedBuilder()
       .setColor(cfg.color)
@@ -272,31 +298,6 @@ export async function createTicket(
         )
         .setTimestamp()
     );
-
-    void sendTicketWebhook(guild, {
-      event: "ticket.created",
-      timestamp: ticket.createdAt.toISOString(),
-      guild: { id: guild.id, name: guild.name },
-      ticket: {
-        id: ticket.id,
-        number,
-        type: reason.value,
-        typeName: reason.label,
-        description: reason.description,
-        channelId: channel.id,
-        channelName,
-        channelUrl: `https://discord.com/channels/${guild.id}/${channel.id}`,
-        status: ticket.status,
-      },
-      creator: {
-        id: member.id,
-        username: member.user.username,
-        displayName: member.displayName,
-        tag: member.user.tag,
-        avatarUrl: member.user.displayAvatarURL(),
-      },
-      supportRoleId: reason.supportRoleId,
-    });
 
     return { status: "created", channel };
   } finally {

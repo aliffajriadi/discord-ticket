@@ -1122,7 +1122,7 @@ async function renderSettings(main) {
       <div class="form-grid">
         <div class="field"><label>Log tiket</label><select class="select" id="log">${channelOptions((c) => c.text, s.logChannelId, "— Nonaktif —")}</select><span class="hint">Tiket dibuat, ditutup, dihapus, transkrip gagal</span></div>
         <div class="field"><label>Log moderasi</label><select class="select" id="modlog">${channelOptions((c) => c.text, s.modLogChannelId, "— Pakai log tiket —")}</select><span class="hint">Ban, kick, timeout, warn, lockdown</span></div>
-        <div class="field"><label>Webhook tiket (URL HTTPS)</label><input class="input" id="ticket-webhook" type="url" placeholder="${s.hasTicketWebhook ? "Webhook tersimpan — kosongkan untuk tetap memakai" : "https://example.com/webhook"}"><span class="hint">Dikirim saat tiket baru dibuat, berisi event, server, nomor dan tipe tiket, channel, serta data pembuat.</span><label class="check-row"><input type="checkbox" id="clear-ticket-webhook"> Hapus webhook tersimpan</label></div>
+        <div class="field"><label>Webhook tiket (URL HTTPS)</label><input class="input" id="ticket-webhook" type="url" placeholder="${s.hasTicketWebhook ? "Webhook tersimpan — kosongkan untuk tetap memakai" : "https://example.com/webhook"}"><span class="hint">Dikirim saat tiket baru dibuat, berisi event, server, nomor dan tipe tiket, channel, serta data pembuat.</span><div style="display:flex;gap:8px;margin-top:8px;align-items:center"><button class="btn btn-sm" id="test-ticket-webhook">📨 Test kirim webhook</button><label class="check-row"><input type="checkbox" id="clear-ticket-webhook"> Hapus webhook tersimpan</label></div></div>
       </div></div></div>
     <div class="card"><div class="card-head"><h2>Akses</h2></div><div class="card-pad">
       <div class="field"><label>Admin role bot</label><select class="select" id="role" ${isOwner ? "" : "disabled"}>${roleOptions(s.setupRoleId, "— Tidak ada —")}</select>
@@ -1139,6 +1139,11 @@ async function renderSettings(main) {
   $("#color").oninput = () => (($("#color-t").value = $("#color").value), prev());
   $("#color-t").oninput = () => /^#[0-9a-f]{6}$/i.test($("#color-t").value) && (($("#color").value = $("#color-t").value), prev());
   prev();
+  $("#test-ticket-webhook").onclick = (e) => {
+    const body = {};
+    if ($("#ticket-webhook").value.trim()) body.ticketWebhookUrl = $("#ticket-webhook").value.trim();
+    run(e.currentTarget, () => gapi("/settings/test-webhook", { method: "POST", body }), "Webhook test berhasil dikirim");
+  };
   $("#save").onclick = (e) => {
     const body = { logChannelId: $("#log").value || null, modLogChannelId: $("#modlog").value || null, accentColor: $("#color").value };
     if ($("#ticket-webhook").value.trim()) body.ticketWebhookUrl = $("#ticket-webhook").value.trim();

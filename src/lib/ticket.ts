@@ -17,7 +17,7 @@ import {
 } from "discord.js";
 import { TicketReason } from "@prisma/client";
 import prisma from "../lib/prisma.js";
-import { sendLog, ensureGuild, isTicketStaff, ticketSupportRole } from "../lib/utils.js";
+import { sendLog, sendTicketWebhook, ensureGuild, isTicketStaff, ticketSupportRole } from "../lib/utils.js";
 import { generateTranscript, ticketLabel, reasonLabel } from "./transcript.js";
 import { setOpenTicket, flushMessages } from "./messageQueue.js";
 import { greetTicket } from "./ai.js";
@@ -272,6 +272,31 @@ export async function createTicket(
         )
         .setTimestamp()
     );
+
+    void sendTicketWebhook(guild, {
+      event: "ticket.created",
+      timestamp: ticket.createdAt.toISOString(),
+      guild: { id: guild.id, name: guild.name },
+      ticket: {
+        id: ticket.id,
+        number,
+        type: reason.value,
+        typeName: reason.label,
+        description: reason.description,
+        channelId: channel.id,
+        channelName,
+        channelUrl: `https://discord.com/channels/${guild.id}/${channel.id}`,
+        status: ticket.status,
+      },
+      creator: {
+        id: member.id,
+        username: member.user.username,
+        displayName: member.displayName,
+        tag: member.user.tag,
+        avatarUrl: member.user.displayAvatarURL(),
+      },
+      supportRoleId: reason.supportRoleId,
+    });
 
     return { status: "created", channel };
   } finally {

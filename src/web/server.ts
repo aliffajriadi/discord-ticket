@@ -647,6 +647,7 @@ export async function startDashboard(bot: BotRuntime, opts: { setupCode: string 
       res.json({
         logChannelId: row?.logChannelId ?? null,
         modLogChannelId: row?.modLogChannelId ?? null,
+        hasTicketWebhook: !!row?.ticketWebhookUrl,
         setupRoleId: row?.setupRoleId ?? null,
         accentColor: row?.accentColor ?? DEFAULT_COLOR,
       });
@@ -660,6 +661,17 @@ export async function startDashboard(bot: BotRuntime, opts: { setupCode: string 
       const data: Record<string, string | number | null> = {};
       for (const key of ["logChannelId", "modLogChannelId"] as const) {
         if (key in req.body) data[key] = snowflake(req.body[key]);
+      }
+      if (req.body.clearTicketWebhook === true) {
+        data.ticketWebhookUrl = null;
+      } else if ("ticketWebhookUrl" in req.body && str(req.body.ticketWebhookUrl, 2000)) {
+        const value = str(req.body.ticketWebhookUrl, 2000)!;
+        let url: URL;
+        try { url = new URL(value); } catch { throw new HttpError(400, "URL webhook tidak valid"); }
+        if (url.protocol !== "https:" || !url.hostname || url.username || url.password) {
+          throw new HttpError(400, "Webhook harus berupa URL HTTPS yang valid");
+        }
+        data.ticketWebhookUrl = url.toString();
       }
       if ("setupRoleId" in req.body) {
         const current = await prisma.guild.findUnique({ where: { id: guild.id } });

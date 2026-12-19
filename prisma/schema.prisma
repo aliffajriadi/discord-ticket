@@ -11,6 +11,7 @@ model Guild {
   id              String   @id
   logChannelId    String?
   modLogChannelId String?
+  ticketWebhookUrl String?
   setupRoleId     String?
   ticketCounter   Int      @default(0)
   caseCounter     Int      @default(0)

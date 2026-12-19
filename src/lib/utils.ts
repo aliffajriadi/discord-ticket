@@ -35,6 +35,23 @@ export async function sendLog(
   }
 }
 
+/** Kirim event tiket baru ke webhook yang dikonfigurasi di dashboard. */
+export async function sendTicketWebhook(guild: Guild, payload: Record<string, unknown>): Promise<void> {
+  try {
+    const config = await prisma.guild.findUnique({ where: { id: guild.id }, select: { ticketWebhookUrl: true } });
+    if (!config?.ticketWebhookUrl) return;
+    const response = await fetch(config.ticketWebhookUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json", "user-agent": "DiscordTicketBot/2.0" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!response.ok) console.error(`[Webhook] Ticket webhook returned HTTP ${response.status}`);
+  } catch (err) {
+    console.error("[Webhook] Failed to send ticket event:", err);
+  }
+}
+
 /**
  * Ensures a Guild record exists in the database.
  */

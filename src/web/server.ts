@@ -703,6 +703,7 @@ export async function startDashboard(bot: BotRuntime, opts: { setupCode: string 
       }
 
       let response: globalThis.Response;
+      const target = url.host;
       try {
         response = await fetch(url.toString(), {
           method: "POST",
@@ -720,10 +721,14 @@ export async function startDashboard(bot: BotRuntime, opts: { setupCode: string 
           redirect: "error",
         });
       } catch (err) {
-        console.error("[Webhook] Test webhook request failed:", err);
+        console.error(`[Webhook] Test gagal untuk guild ${guild.id} ke ${target}:`, err);
         throw new HttpError(502, "Request webhook gagal atau melewati batas waktu");
       }
-      if (!response.ok) throw new HttpError(502, `Webhook membalas HTTP ${response.status}`);
+      if (!response.ok) {
+        const responseBody = (await response.text().catch(() => "")).slice(0, 1000);
+        console.error(`[Webhook] Test gagal untuk guild ${guild.id} ke ${target}: HTTP ${response.status} ${response.statusText}${responseBody ? `; response: ${responseBody}` : ""}`);
+        throw new HttpError(502, `Webhook membalas HTTP ${response.status}${responseBody ? `: ${responseBody}` : ""}`);
+      }
       res.json({ ok: true });
     })
   );

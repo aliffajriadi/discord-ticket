@@ -40,15 +40,23 @@ export async function sendTicketWebhook(guild: Guild, payload: Record<string, un
   try {
     const config = await prisma.guild.findUnique({ where: { id: guild.id }, select: { ticketWebhookUrl: true } });
     if (!config?.ticketWebhookUrl) return;
+    const target = new URL(config.ticketWebhookUrl).host;
     const response = await fetch(config.ticketWebhookUrl, {
       method: "POST",
       headers: { "content-type": "application/json", "user-agent": "DiscordTicketBot/2.0" },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(8_000),
+      redirect: "error",
     });
-    if (!response.ok) console.error(`[Webhook] Ticket webhook returned HTTP ${response.status}`);
+    if (!response.ok) {
+      const responseBody = (await response.text().catch(() => "")).slice(0, 1000);
+      console.error(`[Webhook] Gagal mengirim ${String(payload.event ?? "event")} untuk guild ${guild.id} ke ${target}: HTTP ${response.status} ${response.statusText}${responseBody ? `; response: ${responseBody}` : ""}`);
+    }
   } catch (err) {
-    console.error("[Webhook] Failed to send ticket event:", err);
+    const config = await prisma.guild.findUnique({ where: { id: guild.id }, select: { ticketWebhookUrl: true } }).catch(() => null);
+    let target = "URL tidak tersedia";
+    try { if (config?.ticketWebhookUrl) target = new URL(config.ticketWebhookUrl).host; } catch { target = "URL tidak valid"; }
+    console.error(`[Webhook] Gagal mengirim ${String(payload.event ?? "event")} untuk guild ${guild.id} ke ${target}:`, err);
   }
 }
 
